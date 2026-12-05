@@ -155,3 +155,16 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Counter Strike 3D: APK y claves
+*.apk
+*.keystore
+*.jks
+*.key
+*.pem
+local.properties
+service_role*
+*secret*
+
+# Vercel
+.vercel
