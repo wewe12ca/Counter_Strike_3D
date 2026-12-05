@@ -40,12 +40,16 @@
       .kf{ background:var(--plate); border-right:3px solid var(--amber); padding:.28rem .6rem; font-size:.78rem; white-space:nowrap; }
       .kf b{ color:var(--amber2); } .kf .vic{ color:#d8b26a; }
       /* minimap */
-      #mapwrap{ position:absolute; top:3.3rem; left:.6rem; padding:.3rem; }
-      /* botón de volver al menú (encima del minimapa) */
-      #btnMenu{ position:absolute; top:.55rem; left:.6rem; pointer-events:auto; cursor:pointer; z-index:2;
-        color:var(--ink); font-weight:800; letter-spacing:.1em; font-size:.72rem; padding:.4rem .65rem; }
-      #btnMenu:hover{ border-color:var(--amber); color:var(--amber2); }
-      #btnMenu:active{ border-color:var(--amber); color:var(--amber2); background:rgba(60,44,10,.85); }
+      #mapwrap{ position:absolute; top:3.6rem; left:.6rem; padding:.3rem; }
+      /* botón de volver al menú: capa fija propia, por encima del HUD, de los controles
+         táctiles y del overlay bodycam, para que se vea siempre durante la partida */
+      #btnMenu{ position:fixed; top:.55rem; left:.6rem; z-index:20; display:none; pointer-events:auto; cursor:pointer;
+        background:rgba(10,10,8,.9); border:2px solid var(--amber); color:var(--amber2);
+        font-weight:900; letter-spacing:.12em; font-size:.88rem; padding:.55rem .95rem; min-height:2.8rem;
+        box-shadow:0 2px 12px rgba(0,0,0,.6); }
+      #btnMenu.on{ display:block; }
+      #btnMenu:hover{ background:rgba(60,44,10,.95); color:#ffd98a; }
+      #btnMenu:active{ background:rgba(60,44,10,.95); color:#ffd98a; }
       #minimap{ display:block; width:8.2rem; height:8.2rem; }
       #maplbl{ font-size:.56rem; letter-spacing:.16em; color:var(--dim); text-align:center; margin-top:.2rem; }
       /* bottom-left: health / armor */
@@ -175,10 +179,12 @@
       body.bc-on #mapwrap{ display:none; }
       body.bc-on #cross{ opacity:.5; transform:translate(-50%,-50%) scale(.55); }
       body.bc-on #killfeed{ top:2.6rem; }
+      /* la etiqueta BODYCAM baja para no tapar el botón MENÚ de la esquina */
+      body.bc-on #bcUI .camtag{ top:3.7rem; }
 
       /* ---------- Móvil VERTICAL: HUD y controles pensados para pantalla alta ---------- */
       body.ori-portrait #minimap{ width:4.8rem; height:4.8rem; }
-      body.ori-portrait #mapwrap{ top:3.5rem; left:.45rem; }
+      body.ori-portrait #mapwrap{ top:3.65rem; left:.45rem; }
       body.ori-portrait #vitals{ left:.45rem; bottom:15.4rem; min-width:8.6rem; padding:.45rem .6rem; }
       body.ori-portrait #wepbox{ right:.45rem; bottom:15.4rem; min-width:8.6rem; padding:.45rem .6rem; }
       body.ori-portrait #ammo{ font-size:1.5rem; }
@@ -211,7 +217,7 @@
       @media (max-width:560px){
         h1{ font-size:1.8rem; }
         #minimap{ width:5.4rem; height:5.4rem; }
-        #mapwrap{ top:3.4rem; }
+        #mapwrap{ top:3.65rem; }
         #vitals{ min-width:9rem; padding:.45rem .6rem; bottom:13.9rem; }
         #wepbox{ min-width:9rem; padding:.45rem .6rem; bottom:12.4rem; }
         #ammo{ font-size:1.55rem; }
@@ -241,7 +247,6 @@
         <div class="side" id="scoreTT"><div class="n">0</div><div class="t">TERRORISTAS</div></div>
       </div>
       <div id="enemiesLeft">ENEMIGOS <b>5</b></div>
-      <button id="btnMenu" class="plate" type="button">☰ MENÚ</button>
       <div id="killfeed"></div>
       <div id="centerMsg"><div class="big"></div><div class="sub"></div></div>
       <div id="cross"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i></div>
@@ -257,6 +262,10 @@
         <div id="reloadhint"></div>
       </div>
     </div>
+
+    <!-- Botón de volver al menú: fuera del HUD, en su propia capa, para que ni los
+         controles táctiles ni el overlay bodycam puedan taparlo durante la partida -->
+    <button id="btnMenu" type="button">☰ MENÚ</button>
 
     <!-- Touch controls -->
     <div id="touch">
@@ -343,7 +352,8 @@
         <div class="controls" id="controlsList">
           <b>W A S D</b> moverse &nbsp; <b>RATÓN</b> mirar &nbsp; <b>CLIC</b> disparar<br>
           <b>R</b> recargar &nbsp; <b>1 – 5</b> cambiar de arma &nbsp; <b>ESPACIO</b> saltar<br>
-          <b>B</b> tienda &nbsp; <b>SHIFT</b> correr &nbsp; En móvil: joystick y botones en pantalla.
+          <b>B</b> tienda &nbsp; <b>SHIFT</b> correr &nbsp; <b>M</b> volver al menú<br>
+          En móvil: joystick y botones en pantalla, y el botón MENÚ arriba a la izquierda para salir.
         </div>
       </div>
     </div>
@@ -978,7 +988,7 @@
       clearEnemies();
       document.exitPointerLock&&document.exitPointerLock();
       closeBuy();
-      $("hud").classList.remove("on"); $("touch").classList.remove("on");
+      $("hud").classList.remove("on"); $("touch").classList.remove("on"); $("btnMenu").classList.remove("on");
       $("bcUI").classList.remove("on"); $("rotateHint").classList.remove("on");
       var won=(typeof wonForce==="boolean")?wonForce:(G.scoreCT>=5);
       if(won) SFX.win(); else SFX.lose();
@@ -1181,6 +1191,7 @@
       if(k==="4") swapWeapon("shotgun"); if(k==="5") swapWeapon("awp");
       if(k==="b"&&(G.state==="freeze"||G.state==="live")){ buyOpen?closeBuy():openBuy(); }
       if(k==="escape") closeBuy();
+      if(k==="m"&&(G.state==="live"||G.state==="freeze"||G.state==="over")) backToMenu();
     });
     document.addEventListener("keyup",function(e){ keys[e.key.toLowerCase()]=false; });
 
@@ -1260,9 +1271,9 @@
       var dpr=window.devicePixelRatio||1;
       renderer.setPixelRatio(DEV.device==="mobile"?(DEV.orient==="portrait"?Math.min(dpr,1.6):Math.min(dpr,2)):Math.min(dpr,2));
       if(DEV.device==="mobile"){
-        $("controlsList").innerHTML="<b>IZQUIERDA</b> joystick para moverte &nbsp; <b>ARRASTRAR</b> por la zona derecha para mirar (giro suave)<br><b>DISPARAR</b> botón naranja &nbsp; <b>TIENDA</b> entre rondas. &nbsp;Orientación: <b>"+(DEV.orient==="portrait"?"VERTICAL":"HORIZONTAL")+"</b>.";
+        $("controlsList").innerHTML="<b>IZQUIERDA</b> joystick para moverte &nbsp; <b>ARRASTRAR</b> por la zona derecha para mirar (giro suave)<br><b>DISPARAR</b> botón naranja &nbsp; <b>TIENDA</b> entre rondas &nbsp; <b>MENÚ</b> arriba a la izquierda para salir. &nbsp;Orientación: <b>"+(DEV.orient==="portrait"?"VERTICAL":"HORIZONTAL")+"</b>.";
       } else {
-        $("controlsList").innerHTML="<b>W A S D</b> moverse &nbsp; <b>RATÓN</b> mirar &nbsp; <b>CLIC</b> disparar<br><b>R</b> recargar &nbsp; <b>1 – 5</b> cambiar de arma &nbsp; <b>ESPACIO</b> saltar<br><b>B</b> tienda &nbsp; <b>SHIFT</b> correr.";
+        $("controlsList").innerHTML="<b>W A S D</b> moverse &nbsp; <b>RATÓN</b> mirar &nbsp; <b>CLIC</b> disparar<br><b>R</b> recargar &nbsp; <b>1 – 5</b> cambiar de arma &nbsp; <b>ESPACIO</b> saltar<br><b>B</b> tienda &nbsp; <b>SHIFT</b> correr &nbsp; <b>M</b> volver al menú.";
       }
       $("devSummary").textContent="Perfil activo: "+(DEV.device==="mobile"?("Móvil · "+(DEV.orient==="portrait"?"Vertical":"Horizontal")):"PC · teclado y ratón")+" · Cámara "+(G.cam==="bodycam"?"bodycam":"clásica");
       applyCameraMode();
@@ -1358,7 +1369,7 @@
       joyVec.x=0; joyVec.y=0; stick.style.transform="translate(-50%,-50%)";
       closeBuy(); clearEnemies();
       document.exitPointerLock&&document.exitPointerLock();
-      el.hud.classList.remove("on"); $("touch").classList.remove("on");
+      el.hud.classList.remove("on"); $("touch").classList.remove("on"); $("btnMenu").classList.remove("on");
       $("bcUI").classList.remove("on"); $("rotateHint").classList.remove("on");
       $("endScreen").classList.remove("on");
       centerMsg("","",0);
@@ -1370,7 +1381,7 @@
     $("btnStart").addEventListener("click",function(){
       audio();
       $("startScreen").classList.remove("on");
-      el.hud.classList.add("on");
+      el.hud.classList.add("on"); $("btnMenu").classList.add("on");
       if(isTouch) $("touch").classList.add("on");
       $("bcUI").classList.toggle("on",G.cam==="bodycam");
       tryImmersive(); checkRotateHint();
@@ -1379,7 +1390,7 @@
     $("btnAgain").addEventListener("click",function(){
       audio();
       $("endScreen").classList.remove("on");
-      el.hud.classList.add("on");
+      el.hud.classList.add("on"); $("btnMenu").classList.add("on");
       if(isTouch) $("touch").classList.add("on");
       $("bcUI").classList.toggle("on",G.cam==="bodycam");
       tryImmersive(); checkRotateHint();
